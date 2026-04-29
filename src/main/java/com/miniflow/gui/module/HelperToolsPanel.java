@@ -12,6 +12,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 
 public class HelperToolsPanel extends JPanel {
@@ -237,6 +238,8 @@ public class HelperToolsPanel extends JPanel {
     private JPanel createTodoPanel() {
         JPanel panel = new JPanel(new BorderLayout(10, 10));
         
+        final List<TodoItem> currentTodoList = new ArrayList<>();
+        
         JPanel topPanel = new JPanel(new BorderLayout(10, 10));
         
         JPanel addPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
@@ -261,7 +264,7 @@ public class HelperToolsPanel extends JPanel {
         
         panel.add(topPanel, BorderLayout.NORTH);
         
-        String[] columns = {"完成", "优先级", "内容", "创建时间"};
+        String[] columns = {"完成", "优先级", "内容", "创建时间", "ID"};
         DefaultTableModel todoTableModel = new DefaultTableModel(columns, 0) {
             @Override
             public Class<?> getColumnClass(int columnIndex) {
@@ -284,6 +287,9 @@ public class HelperToolsPanel extends JPanel {
         todoTable.getColumnModel().getColumn(1).setPreferredWidth(80);
         todoTable.getColumnModel().getColumn(2).setPreferredWidth(400);
         todoTable.getColumnModel().getColumn(3).setPreferredWidth(150);
+        todoTable.getColumnModel().getColumn(4).setMinWidth(0);
+        todoTable.getColumnModel().getColumn(4).setMaxWidth(0);
+        todoTable.getColumnModel().getColumn(4).setWidth(0);
         
         JScrollPane scrollPane = new JScrollPane(todoTable);
         panel.add(scrollPane, BorderLayout.CENTER);
@@ -304,19 +310,25 @@ public class HelperToolsPanel extends JPanel {
         
         panel.add(bottomPanel, BorderLayout.SOUTH);
         
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+        final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
         
-        Runnable loadTodos = () -> {
-            todoTableModel.setRowCount(0);
-            List<TodoItem> todos = DatabaseManager.getInstance().getAllTodos();
-            
-            for (TodoItem todo : todos) {
-                todoTableModel.addRow(new Object[]{
-                    todo.isCompleted(),
-                    todo.getPriorityText(),
-                    todo.getContent(),
-                    todo.getCreateTime().format(formatter)
-                });
+        final Runnable loadTodos = new Runnable() {
+            @Override
+            public void run() {
+                currentTodoList.clear();
+                todoTableModel.setRowCount(0);
+                List<TodoItem> todos = DatabaseManager.getInstance().getAllTodos();
+                currentTodoList.addAll(todos);
+                
+                for (TodoItem todo : todos) {
+                    todoTableModel.addRow(new Object[]{
+                        todo.isCompleted(),
+                        todo.getPriorityText(),
+                        todo.getContent(),
+                        todo.getCreateTime().format(formatter),
+                        todo.getId()
+                    });
+                }
             }
         };
         
@@ -346,11 +358,15 @@ public class HelperToolsPanel extends JPanel {
         todoTable.getModel().addTableModelListener(e -> {
             if (e.getColumn() == 0) {
                 int row = e.getFirstRow();
-                boolean completed = (Boolean) todoTableModel.getValueAt(row, 0);
+                if (row < 0 || row >= todoTableModel.getRowCount()) {
+                    return;
+                }
                 
-                List<TodoItem> todos = DatabaseManager.getInstance().getAllTodos();
-                if (row < todos.size()) {
-                    TodoItem todo = todos.get(row);
+                boolean completed = (Boolean) todoTableModel.getValueAt(row, 0);
+                int todoId = (Integer) todoTableModel.getValueAt(row, 4);
+                
+                TodoItem todo = DatabaseManager.getInstance().getTodoById(todoId);
+                if (todo != null) {
                     todo.setCompleted(completed);
                     DatabaseManager.getInstance().updateTodo(todo);
                 }
@@ -368,14 +384,14 @@ public class HelperToolsPanel extends JPanel {
                     JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
             
             if (confirm == JOptionPane.YES_OPTION) {
-                List<TodoItem> todos = DatabaseManager.getInstance().getAllTodos();
-                if (selectedRow < todos.size()) {
-                    TodoItem todo = todos.get(selectedRow);
-                    boolean success = DatabaseManager.getInstance().deleteTodo(todo.getId());
-                    
-                    if (success) {
-                        loadTodos.run();
-                    }
+                int todoId = (Integer) todoTableModel.getValueAt(selectedRow, 4);
+                boolean success = DatabaseManager.getInstance().deleteTodo(todoId);
+                
+                if (success) {
+                    loadTodos.run();
+                    JOptionPane.showMessageDialog(this, "删除成功！", "提示", JOptionPane.INFORMATION_MESSAGE);
+                } else {
+                    JOptionPane.showMessageDialog(this, "删除失败！", "错误", JOptionPane.ERROR_MESSAGE);
                 }
             }
         });
@@ -409,6 +425,8 @@ public class HelperToolsPanel extends JPanel {
     private JPanel createSchedulePanel() {
         JPanel panel = new JPanel(new BorderLayout(10, 10));
         
+        final List<ScheduleItem> currentScheduleList = new ArrayList<>();
+        
         JPanel topPanel = new JPanel(new BorderLayout(10, 10));
         
         JPanel datePanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
@@ -422,7 +440,7 @@ public class HelperToolsPanel extends JPanel {
         dateField.setPreferredSize(new Dimension(120, 30));
         
         LocalDate today = LocalDate.now();
-        DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+        final DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
         dateField.setText(today.format(dateFormatter));
         
         JButton prevDayBtn = new JButton("前一天");
@@ -450,7 +468,7 @@ public class HelperToolsPanel extends JPanel {
         
         panel.add(topPanel, BorderLayout.NORTH);
         
-        String[] columns = {"时间", "标题", "描述", "完成"};
+        String[] columns = {"时间", "标题", "描述", "完成", "ID"};
         DefaultTableModel scheduleTableModel = new DefaultTableModel(columns, 0) {
             @Override
             public Class<?> getColumnClass(int columnIndex) {
@@ -473,6 +491,9 @@ public class HelperToolsPanel extends JPanel {
         scheduleTable.getColumnModel().getColumn(1).setPreferredWidth(200);
         scheduleTable.getColumnModel().getColumn(2).setPreferredWidth(350);
         scheduleTable.getColumnModel().getColumn(3).setPreferredWidth(50);
+        scheduleTable.getColumnModel().getColumn(4).setMinWidth(0);
+        scheduleTable.getColumnModel().getColumn(4).setMaxWidth(0);
+        scheduleTable.getColumnModel().getColumn(4).setWidth(0);
         
         JScrollPane scrollPane = new JScrollPane(scheduleTable);
         panel.add(scrollPane, BorderLayout.CENTER);
@@ -486,20 +507,26 @@ public class HelperToolsPanel extends JPanel {
         panel.add(bottomPanel, BorderLayout.SOUTH);
         
         final LocalDate[] currentDate = {today};
-        DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
+        final DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
         
-        Runnable loadSchedules = () -> {
-            scheduleTableModel.setRowCount(0);
-            List<ScheduleItem> schedules = DatabaseManager.getInstance().getSchedulesByDate(currentDate[0]);
-            
-            for (ScheduleItem schedule : schedules) {
-                String timeStr = schedule.getTime() != null ? schedule.getTime().format(timeFormatter) : "全天";
-                scheduleTableModel.addRow(new Object[]{
-                    timeStr,
-                    schedule.getTitle(),
-                    schedule.getDescription() != null ? schedule.getDescription() : "",
-                    schedule.isCompleted()
-                });
+        final Runnable loadSchedules = new Runnable() {
+            @Override
+            public void run() {
+                currentScheduleList.clear();
+                scheduleTableModel.setRowCount(0);
+                List<ScheduleItem> schedules = DatabaseManager.getInstance().getSchedulesByDate(currentDate[0]);
+                currentScheduleList.addAll(schedules);
+                
+                for (ScheduleItem schedule : schedules) {
+                    String timeStr = schedule.getTime() != null ? schedule.getTime().format(timeFormatter) : "全天";
+                    scheduleTableModel.addRow(new Object[]{
+                        timeStr,
+                        schedule.getTitle(),
+                        schedule.getDescription() != null ? schedule.getDescription() : "",
+                        schedule.isCompleted(),
+                        schedule.getId()
+                    });
+                }
             }
         };
         
@@ -651,11 +678,15 @@ public class HelperToolsPanel extends JPanel {
         scheduleTable.getModel().addTableModelListener(e -> {
             if (e.getColumn() == 3) {
                 int row = e.getFirstRow();
-                boolean completed = (Boolean) scheduleTableModel.getValueAt(row, 3);
+                if (row < 0 || row >= scheduleTableModel.getRowCount()) {
+                    return;
+                }
                 
-                List<ScheduleItem> schedules = DatabaseManager.getInstance().getSchedulesByDate(currentDate[0]);
-                if (row < schedules.size()) {
-                    ScheduleItem schedule = schedules.get(row);
+                boolean completed = (Boolean) scheduleTableModel.getValueAt(row, 3);
+                int scheduleId = (Integer) scheduleTableModel.getValueAt(row, 4);
+                
+                ScheduleItem schedule = DatabaseManager.getInstance().getScheduleById(scheduleId);
+                if (schedule != null) {
                     schedule.setCompleted(completed);
                     DatabaseManager.getInstance().updateSchedule(schedule);
                 }
@@ -673,14 +704,14 @@ public class HelperToolsPanel extends JPanel {
                     JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
             
             if (confirm == JOptionPane.YES_OPTION) {
-                List<ScheduleItem> schedules = DatabaseManager.getInstance().getSchedulesByDate(currentDate[0]);
-                if (selectedRow < schedules.size()) {
-                    ScheduleItem schedule = schedules.get(selectedRow);
-                    boolean success = DatabaseManager.getInstance().deleteSchedule(schedule.getId());
-                    
-                    if (success) {
-                        loadSchedules.run();
-                    }
+                int scheduleId = (Integer) scheduleTableModel.getValueAt(selectedRow, 4);
+                boolean success = DatabaseManager.getInstance().deleteSchedule(scheduleId);
+                
+                if (success) {
+                    loadSchedules.run();
+                    JOptionPane.showMessageDialog(this, "删除成功！", "提示", JOptionPane.INFORMATION_MESSAGE);
+                } else {
+                    JOptionPane.showMessageDialog(this, "删除失败！", "错误", JOptionPane.ERROR_MESSAGE);
                 }
             }
         });

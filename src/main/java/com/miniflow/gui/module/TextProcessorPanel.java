@@ -282,13 +282,10 @@ public class TextProcessorPanel extends JPanel {
         }
         
         int id = (int) phrasesTableModel.getValueAt(selectedRow, 0);
-        List<FavoritePhrase> phrases = DatabaseManager.getInstance().getAllPhrases();
+        FavoritePhrase phrase = DatabaseManager.getInstance().getPhraseById(id);
         
-        for (FavoritePhrase phrase : phrases) {
-            if (phrase.getId() == id) {
-                copyToClipboard(phrase.getContent());
-                return;
-            }
+        if (phrase != null) {
+            copyToClipboard(phrase.getContent());
         }
     }
     

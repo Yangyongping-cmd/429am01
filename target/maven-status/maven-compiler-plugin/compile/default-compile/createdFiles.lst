@@ -13,7 +13,12 @@ com\miniflow\MiniFlowApp.class
 com\miniflow\core\FileTools$1.class
 com\miniflow\gui\module\TextProcessorPanel$2.class
 com\miniflow\gui\module\HelperToolsPanel$2.class
+com\miniflow\core\FileTools$RenameEntry.class
+com\miniflow\gui\module\HelperToolsPanel$4.class
+com\miniflow\core\FileTools$RenameResult.class
+com\miniflow\gui\module\HelperToolsPanel$3.class
 com\miniflow\gui\module\TextProcessorPanel$1.class
 com\miniflow\model\TodoItem.class
 com\miniflow\core\FileTools$2.class
 com\miniflow\core\FileTools.class
+com\miniflow\storage\DatabaseManager$1.class
